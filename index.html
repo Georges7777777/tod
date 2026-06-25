@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tod">
+<meta name="theme-color" content="#0f766e">
+<title>Tod by Georges Viana</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f766e'/%3E%3Cpath d='M55 92l22 22 48-52' stroke='white' stroke-width='14' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 16l5 5 9-11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --teal:#0f766e; --teal-d:#115e59; --ink:#1c1917; --muted:#78716c; --muted2:#a8a29e;
+    --paper:#f5f5f4; --card:#ffffff; --line:#e7e5e4; --line2:#f0efed;
+    --p1:#ef4444; --p1s:#fef2f2; --p2:#f97316; --p2s:#fff7ed; --p3:#3b82f6; --p3s:#eff6ff;
+    --done:#10b981; --done-s:#ecfdf5; --red:#ef4444; --red-s:#fef2f2;
+    --radius:16px; --shadow:0 1px 2px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--paper); color:var(--ink); -webkit-text-size-adjust:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  button{font-family:inherit; cursor:pointer; border:none; background:none}
+  input,select,textarea{font-family:inherit; font-size:15px}
+  input,select,textarea{
+    width:100%; border:1px solid var(--line); border-radius:10px; padding:9px 11px;
+    outline:none; background:#fff; color:var(--ink);
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--teal); box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+  textarea{resize:vertical}
+  .wrap{max-width:880px; margin:0 auto; padding:0 16px 96px}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .row{display:flex; align-items:center; gap:10px}
+  .grow{flex:1; min-width:0}
+  .truncate{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .hide{display:none !important}
+
+  /* header */
+  header.app{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 0}
+  .brand{display:flex; align-items:center; gap:11px}
+  .logo{width:40px; height:40px; border-radius:13px; background:var(--teal); color:#fff;
+    display:grid; place-items:center; box-shadow:var(--shadow)}
+  .brand h1{font-size:18px; margin:0; letter-spacing:-.02em}
+  .brand p{font-size:11px; margin:0; color:var(--muted)}
+  .userpill{display:flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line);
+    border-radius:999px; padding:5px 6px 5px 12px; box-shadow:var(--shadow)}
+  .avatar{width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+
+  /* layout */
+  .layout{display:grid; grid-template-columns:210px 1fr; gap:20px; align-items:start}
+  @media(max-width:680px){ .layout{grid-template-columns:1fr} }
+  aside{position:sticky; top:12px}
+  @media(max-width:680px){ aside{position:static} }
+
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:11px;
+    padding:9px 14px; font-size:14px; font-weight:600; background:#fff; color:var(--ink);
+    border:1px solid var(--line); box-shadow:var(--shadow); transition:.12s}
+  .btn:hover{border-color:#d6d3d1}
+  .btn-primary{background:var(--teal); color:#fff; border-color:var(--teal)}
+  .btn-primary:hover{background:var(--teal-d); border-color:var(--teal-d)}
+  .btn-sm{padding:7px 11px; font-size:13px; gap:5px}
+  .btn-ghost{background:transparent; border-color:transparent; box-shadow:none; color:var(--muted)}
+  .btn-ghost:hover{background:#fff}
+  .icon-btn{display:grid; place-items:center; width:34px;height:34px;border-radius:9px; color:var(--muted2)}
+  .icon-btn:hover{background:#f0efed; color:var(--ink)}
+  .danger:hover{background:var(--red-s); color:var(--red)}
+
+  .navbtn{display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%;
+    text-align:left; padding:10px 12px; border-radius:12px; font-size:14px; color:var(--muted); background:transparent}
+  .navbtn:hover{background:#fff}
+  .navbtn.active{background:#fff; color:var(--ink); font-weight:600; box-shadow:var(--shadow); border:1px solid var(--line)}
+  .navbtn .lbl{display:flex; align-items:center; gap:9px; min-width:0}
+  .navbtn.primary{background:var(--teal); color:#fff}
+  .navbtn.primary:hover{background:var(--teal-d)}
+  .badge{min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:var(--red); color:#fff;
+    font-size:11px; font-weight:700; display:grid; place-items:center}
+  .navlabel{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted2); padding:14px 12px 6px}
+  .add-group{display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:12px;
+    padding:9px; border:1px dashed #d6d3d1; border-radius:12px; color:var(--muted); font-size:14px; background:transparent}
+  .add-group:hover{border-color:var(--teal); color:var(--teal)}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow)}
+  .sec-title{display:flex; align-items:center; gap:12px; margin-bottom:16px}
+  .sec-ico{width:44px;height:44px;border-radius:14px;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+  .sec-title h2{font-size:18px; margin:0; letter-spacing:-.02em}
+  .sec-title p{font-size:12px; margin:0; color:var(--muted)}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .toolbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px}
+  .seg{display:flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:11px; padding:5px 8px; box-shadow:var(--shadow)}
+  .seg button{font-size:12px; padding:5px 9px; border-radius:8px; color:var(--muted)}
+  .seg button.on{background:var(--ink); color:#fff}
+  .dot{width:20px;height:20px;border-radius:50%; transition:.12s}
+  .dot.off{opacity:.22}
+  .dot.on{box-shadow:0 0 0 2px #fff, 0 0 0 4px #d6d3d1}
+
+  .item{display:flex; align-items:flex-start; gap:12px; padding:13px 16px}
+  .item + .item{border-top:1px solid var(--line2)}
+  .check{flex:none; width:24px;height:24px; border-radius:50%; border:2px solid #d6d3d1; background:#fff;
+    display:grid; place-items:center; transition:.12s}
+  .check:hover{border-color:var(--done); background:var(--done-s)}
+  .check.done{border-color:var(--done); background:var(--done)}
+  .check svg{opacity:0} .check.done svg{opacity:1}
+
+  .task{padding:14px; border-left-width:5px; border-left-style:solid; margin-bottom:10px}
+  .ttl{font-weight:600}
+  .ttl.done{color:var(--muted2); text-decoration:line-through}
+  .tag{font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px}
+  .tag-grey{background:#f0efed; color:var(--muted); font-weight:600; display:inline-flex; align-items:center; gap:4px}
+  .meta{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--muted2); margin-top:8px}
+  .reason{display:inline-flex; align-items:center; gap:4px; font-size:12px; background:var(--red-s); color:var(--red); padding:2px 9px; border-radius:999px}
+  .progress{display:flex; align-items:center; gap:12px; margin-top:12px}
+  input[type=range]{accent-color:var(--teal); height:5px; padding:0}
+  .pct{width:42px; text-align:right; font-size:12px; font-weight:600; color:var(--muted)}
+
+  .empty{border:1px dashed #d6d3d1; background:rgba(255,255,255,.5); border-radius:var(--radius); padding:42px 20px; text-align:center}
+  .empty .e-ico{width:50px;height:50px;border-radius:15px;background:#f0efed;color:var(--muted2);display:grid;place-items:center;margin:0 auto 12px}
+  .empty h3{margin:0; font-size:15px} .empty p{margin:6px 0 0; font-size:13px; color:var(--muted2)}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media(max-width:520px){ .grid2{grid-template-columns:1fr} }
+  .gcard{display:flex; align-items:center; gap:12px; padding:15px; text-align:left; width:100%}
+  .gcard:hover{border-color:var(--teal)}
+  .gcard .gi{width:40px;height:40px;border-radius:11px;background:#f0efed;color:var(--muted);display:grid;place-items:center;flex:none}
+
+  label.fld{display:block; margin-bottom:13px}
+  label.fld > span{display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:5px}
+  .prio-pick{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+  .prio-pick button{padding:9px; border-radius:10px; font-size:14px; font-weight:600}
+
+  /* modal */
+  .overlay{position:fixed; inset:0; background:rgba(28,25,23,.45); display:flex; align-items:flex-end; justify-content:center; z-index:50}
+  @media(min-width:560px){ .overlay{align-items:center; padding:16px} }
+  .modal{background:#fff; width:100%; max-width:520px; max-height:92vh; overflow-y:auto; border-radius:24px 24px 0 0; padding:20px}
+  @media(min-width:560px){ .modal{border-radius:24px} }
+  .modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px}
+  .modal-head h3{margin:0; font-size:18px}
+
+  /* auth */
+  .auth-wrap{min-height:90vh; display:flex; align-items:center; justify-content:center; padding:24px}
+  .auth-card{width:100%; max-width:380px; text-align:center}
+  .auth-logo{width:64px;height:64px;border-radius:20px;background:var(--teal);color:#fff;display:grid;place-items:center;margin:0 auto 14px;box-shadow:var(--shadow)}
+  .profile-btn{display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:12px 14px; margin-bottom:8px}
+  .profile-btn .avatar{width:38px;height:38px;font-size:15px}
+  .link{color:var(--teal); font-weight:600; font-size:13px; background:none}
+  .link:hover{text-decoration:underline}
+
+  /* print */
+  #print-root{display:none}
+  @media print{
+    body *{visibility:hidden}
+    #print-root, #print-root *{visibility:visible}
+    #print-root{display:block; position:absolute; left:0; top:0; width:100%; padding:8px 4px}
+    #print-root h1{font-size:20px;margin:0 0 2px}
+    #print-root .psub{color:#666;font-size:12px;margin:0 0 16px}
+    #print-root table{width:100%;border-collapse:collapse;font-size:12px}
+    #print-root th,#print-root td{border:1px solid #ccc;padding:7px 9px;text-align:left;vertical-align:top}
+    #print-root th{background:#f3f3f3}
+  }
+</style>
+</head>
+<body>
+<div id="storage-warn"></div>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="print-root"></div>
+
+<script>
+"use strict";
+/* ====================== Storage ====================== */
+const LS = "tod_db_v1";
+const _mem = {}, _memS = {};
+let STORAGE_OK = true;
+try { localStorage.setItem("__todtest","1"); localStorage.removeItem("__todtest"); }
+catch(e){ STORAGE_OK = false; }
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return _mem[k] ?? null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ _mem[k]=v; } }
+function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return _memS[k] ?? null; } }
+function ssSet(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){ _memS[k]=v; } }
+function ssDel(k){ try{ sessionStorage.removeItem(k); }catch(e){ delete _memS[k]; } }
+
+let db = (()=>{ try{ return JSON.parse(lsGet(LS)) || null }catch(e){ return null } })()
+         || { profiles:[], data:{} };
+let session = ssGet("tod_session") || null;
+if(session && !db.data[session]) session = null;
+/* migration / intégrité */
+if(!db.shared) db.shared = { lists:{} };
+if(!db.shared.lists) db.shared.lists = {};
+Object.values(db.data).forEach(d=>{ d.groups=d.groups||[]; d.shopping=d.shopping||[]; d.tasks=d.tasks||[]; });
+
+function save(){ lsSet(LS, JSON.stringify(db)); }
+function setSession(id){ session=id; if(id) ssSet("tod_session",id); else ssDel("tod_session"); }
+
+/* ====================== Helpers ====================== */
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc = s => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function hashPw(pw, salt){
+  let h = 2166136261>>>0; const s = salt+"\u0000"+pw;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); }
+  for(let r=0;r<1024;r++){ h ^= h>>>13; h = Math.imul(h,16777619); h ^= h<<7; h>>>=0; }
+  return (h>>>0).toString(16).padStart(8,"0");
+}
+const startOfDay = d => { const x=new Date(d); x.setHours(0,0,0,0); return x; };
+const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+function fmtDate(iso){ if(!iso) return ""; const d=new Date(iso+"T00:00:00");
+  return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"}); }
+function shiftDate(iso,rec){ if(!iso) return iso; const d=new Date(iso+"T00:00:00");
+  if(rec==="daily")d.setDate(d.getDate()+1); else if(rec==="weekly")d.setDate(d.getDate()+7); else if(rec==="monthly")d.setMonth(d.getMonth()+1);
+  return startOfDay(d).toISOString().slice(0,10); }
+function durationMs(t){ if(!t.durationVal) return 0; const v=Number(t.durationVal)||0; return t.durationUnit==="h"? v*3600e3 : v*86400e3; }
+
+const PRIO = {
+  1:{short:"P1",col:"var(--p1)",soft:"var(--p1s)"},
+  2:{short:"P2",col:"var(--p2)",soft:"var(--p2s)"},
+  3:{short:"P3",col:"var(--p3)",soft:"var(--p3s)"},
+};
+const RECUR = {none:"Aucune", daily:"Tous les jours", weekly:"Toutes les semaines", monthly:"Tous les mois"};
+
+function urgency(t, now=new Date()){
+  if(t.done) return null;
+  const today=startOfDay(now), in2=addDays(today,2);
+  const dl=t.deadline?startOfDay(new Date(t.deadline+"T00:00:00")):null;
+  const dd=t.desiredDate?startOfDay(new Date(t.desiredDate+"T00:00:00")):null;
+  const r=[];
+  if(dl && dl<today) r.push("Deadline dépassée");
+  if(dd && dd<today) r.push("Date souhaitée dépassée");
+  if(dd && t.durationVal){ const fin=startOfDay(new Date(now.getTime()+durationMs(t))); if(fin>dd) r.push("Délai trop court pour tenir la date"); }
+  if(dl && dl>=today && dl<=in2) r.push("Deadline sous 2 jours");
+  if(dd && dd>=today && dd<=in2) r.push("Échéance sous 2 jours");
+  return r.length? [...new Set(r)] : null;
+}
+
+/* ====================== Data accessors ====================== */
+function D(){ return db.data[session]; }                 // current profile data
+function groups(){ return D().groups; }
+function group(id){ return D().groups.find(g=>g.id===id); }
+function shoppingOf(gid){ return D().shopping.filter(s=>s.groupId===gid); }
+function tasksOf(gid){ return D().tasks.filter(t=>t.groupId===gid); }
+
+/* ---- Listes de courses partagées ---- */
+function shopVisible(g){
+  const arr = g.sharedId ? (db.shared.lists[g.sharedId]?.items||[]) : D().shopping.filter(s=>s.groupId===g.id);
+  return arr.filter(i=>!i.bought);
+}
+function shopAdd(g, it){
+  if(g.sharedId){ db.shared.lists[g.sharedId].items.push(it); }
+  else { it.groupId=g.id; D().shopping.push(it); }
+}
+function shopFind(g, id){ const arr = g.sharedId ? db.shared.lists[g.sharedId].items : D().shopping; return arr.find(x=>x.id===id); }
+function shopDel(g, id){
+  if(g.sharedId){ const L=db.shared.lists[g.sharedId]; L.items=L.items.filter(x=>x.id!==id); }
+  else { D().shopping=D().shopping.filter(x=>x.id!==id); }
+}
+function ensureShared(g){
+  if(g.sharedId) return db.shared.lists[g.sharedId];
+  const sid=uid();
+  const items=D().shopping.filter(s=>s.groupId===g.id).map(s=>({id:s.id,product:s.product,qty:s.qty,unit:s.unit,desc:s.desc,bought:s.bought}));
+  db.shared.lists[sid]={id:sid,name:g.name,items};
+  D().shopping=D().shopping.filter(s=>s.groupId!==g.id);
+  g.sharedId=sid;
+  return db.shared.lists[sid];
+}
+function profileHasShared(pid,sid){ return (db.data[pid].groups||[]).some(gr=>gr.sharedId===sid); }
+function grantShared(pid,sid,name){ if(!profileHasShared(pid,sid)) db.data[pid].groups.push({id:uid(),name,type:"shopping",sharedId:sid}); }
+function revokeShared(pid,sid){ db.data[pid].groups=db.data[pid].groups.filter(gr=>gr.sharedId!==sid); }
+function sharedPeers(sid){ return db.profiles.filter(p=>p.id!==session && profileHasShared(p.id,sid)); }
+function sharedOrphanCleanup(sid){ if(sid && !db.profiles.some(p=>profileHasShared(p.id,sid))) delete db.shared.lists[sid]; }
+
+
+/* ====================== Exports ====================== */
+function downloadText(text, filename, mime){
+  const blob=new Blob([text],{type:mime}); const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+  a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function exportCSV(rows, filename){
+  const headers = Object.keys(rows[0]||{});
+  const q = v => '"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv = [headers.map(q).join(";"), ...rows.map(r=>headers.map(h=>q(r[h])).join(";"))].join("\r\n");
+  downloadText("\uFEFF"+csv, filename, "text/csv;charset=utf-8");
+}
+function icsEsc(s){ return String(s??"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n"); }
+function exportICS(tasks, filename){
+  const stamp=new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tod by Georges Viana//FR","CALSCALE:GREGORIAN"];
+  tasks.forEach(t=>{ const ds=t.deadline||t.desiredDate; if(!ds) return;
+    const dt=ds.replace(/-/g,""); const end=addDays(new Date(ds+"T00:00:00"),1).toISOString().slice(0,10).replace(/-/g,"");
+    L.push("BEGIN:VEVENT","UID:"+t.id+"@tod","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+dt,"DTEND;VALUE=DATE:"+end,
+      "SUMMARY:"+icsEsc(t.title)+(t.deadline?" (deadline)":""));
+    const desc=[t.desc, t.desiredDate?"Souhaitée: "+t.desiredDate:"", "Avancement: "+t.progress+"%"].filter(Boolean).join(" — ");
+    if(desc) L.push("DESCRIPTION:"+icsEsc(desc)); L.push("END:VEVENT");
+  });
+  L.push("END:VCALENDAR"); downloadText(L.join("\r\n"), filename, "text/calendar");
+}
+function backupAll(){
+  downloadText(JSON.stringify(db,null,2), "Tod-sauvegarde-"+new Date().toISOString().slice(0,10)+".json", "application/json");
+}
+function restoreFromFile(file, replace){
+  const fr=new FileReader();
+  fr.onload=()=>{ try{
+    const obj=JSON.parse(fr.result);
+    if(!obj || !obj.profiles || !obj.data) throw 0;
+    db = obj; save();
+    if(session && !db.data[session]) setSession(null);
+    alert("Sauvegarde restaurée. Tous les profils ont été importés.");
+    render();
+  }catch(e){ alert("Fichier de sauvegarde invalide."); } };
+  fr.readAsText(file);
+}
+
+/* ====================== UI state ====================== */
+let ui = { view:"dashboard", groupId:null, sort:"prio", filters:{1:true,2:true,3:true,done:true}, addingGroup:false, addType:"tasks" };
+
+/* ====================== SVG icons ====================== */
+const I = {
+  list:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  cart:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>',
+  dash:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>',
+  check:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+  plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trash:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+  edit:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  x:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  back:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  warn:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+  repeat:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+  clock:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  xls:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13l6 5M15 13l-6 5"/></svg>',
+  cal:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  print:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>',
+  sort:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>',
+  filter:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.5V19l4 2v-8.5z"/></svg>',
+  pkg:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>',
+  logout:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  save:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>',
+  share:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  send:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
+  users:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+};
+
+/* ====================== Render ====================== */
+function render(){
+  const wb=$("#storage-warn");
+  if(wb) wb.innerHTML = STORAGE_OK ? "" :
+    `<div style="background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;padding:11px 16px;font-size:13px;line-height:1.5;text-align:center">
+       Aperçu : les données ne seront pas enregistrées ici. Ouvre <b>Tod.html</b> dans <b>Safari</b> (via Fichiers ou iCloud) pour sauvegarder et installer l'application.
+     </div>`;
+  if(!session){ renderAuth(); $("#modal-root").innerHTML=""; return; }
+  if(ui.view==="group" && !group(ui.groupId)){ ui.view="dashboard"; }
+  renderApp();
+}
+
+/* ---------- Auth ---------- */
+let authMode = db.profiles.length? "login" : "create";
+let authSel = null;
+function renderAuth(){
+  const app=$("#app");
+  if(authMode==="create"){
+    app.innerHTML = `
+    <div class="auth-wrap"><div class="auth-card">
+      <div class="auth-logo">${I.list}</div>
+      <h1 style="margin:0 0 2px;font-size:22px;letter-spacing:-.02em">Tod</h1>
+      <p class="muted" style="margin:0 0 22px">by Georges Viana</p>
+      <div class="card" style="padding:18px;text-align:left">
+        <h3 style="margin:0 0 14px;font-size:16px">${db.profiles.length?"Nouveau profil":"Créer le premier profil"}</h3>
+        <label class="fld"><span>Prénom</span><input id="np-name" placeholder="ex : Christine" autocomplete="off"></label>
+        <label class="fld"><span>Mot de passe</span><input id="np-pw" type="password" placeholder="Mot de passe" autocomplete="new-password"></label>
+        <label class="fld"><span>Confirmer le mot de passe</span><input id="np-pw2" type="password" placeholder="Confirmer" autocomplete="new-password"></label>
+        <button class="btn btn-primary" style="width:100%" data-act="create-profile">Créer le profil</button>
+      </div>
+      ${db.profiles.length? `<button class="link" style="margin-top:14px" data-act="auth-login">← Revenir à la connexion</button>`
+        : `<p class="small muted" style="margin-top:14px;line-height:1.5">Le mot de passe sépare les espaces de chaque membre de la famille sur cet appareil.</p>
+           <button class="link" style="margin-top:6px" data-act="auth-restore-prompt">Importer une sauvegarde</button>`}
+    </div></div>`;
+    return;
+  }
+  // login
+  app.innerHTML = `
+  <div class="auth-wrap"><div class="auth-card">
+    <div class="auth-logo">${I.list}</div>
+    <h1 style="margin:0 0 2px;font-size:22px;letter-spacing:-.02em">Tod</h1>
+    <p class="muted" style="margin:0 0 22px">Choisis ton profil</p>
+    <div class="card" style="padding:14px">
+      ${db.profiles.map(p=>`
+        <button class="btn profile-btn ${authSel===p.id?'btn-primary':''}" data-act="pick-profile" data-id="${p.id}">
+          <span class="avatar">${esc(p.name[0]||'?').toUpperCase()}</span>
+          <span class="grow truncate" style="font-weight:600">${esc(p.name)}</span>
+        </button>`).join("")}
+      ${authSel? `
+        <div style="margin-top:8px;padding-top:12px;border-top:1px solid var(--line2)">
+          <input id="login-pw" type="password" placeholder="Mot de passe" autocomplete="current-password" style="margin-bottom:8px">
+          <button class="btn btn-primary" style="width:100%" data-act="do-login">Ouvrir mon espace</button>
+          <p id="login-err" class="small" style="color:var(--red);margin:8px 0 0;min-height:14px"></p>
+        </div>`:""}
+    </div>
+    <div class="row" style="justify-content:center;gap:16px;margin-top:14px">
+      <button class="link" data-act="auth-create">+ Nouveau profil</button>
+      <button class="link" data-act="auth-restore-prompt">Restaurer une sauvegarde</button>
+    </div>
+    <input type="file" id="restore-file" accept=".json,application/json" class="hide">
+  </div></div>`;
+  const pw=$("#login-pw"); if(pw){ pw.focus(); pw.addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); }); }
+}
+
+/* ---------- App shell ---------- */
+function renderApp(){
+  const me=db.profiles.find(p=>p.id===session);
+  const urgList = D().tasks.map(t=>({t,r:urgency(t)})).filter(x=>x.r);
+  $("#app").innerHTML = `
+    <div class="wrap">
+      <header class="app">
+        <div class="brand">
+          <div class="logo">${I.list}</div>
+          <div><h1>Tod</h1><p>by Georges Viana</p></div>
+        </div>
+        <div class="userpill">
+          <span class="grow small" style="font-weight:600">${esc(me.name)}</span>
+          <span class="avatar">${esc(me.name[0]||'?').toUpperCase()}</span>
+          <button class="icon-btn" title="Menu" data-act="open-menu">${I.logout}</button>
+        </div>
+      </header>
+      <div class="layout">
+        <aside>${sidebar(urgList.length)}</aside>
+        <main>${ui.view==="dashboard"? dashboardView(urgList) : groupView()}</main>
+      </div>
+    </div>
+    <input type="file" id="restore-file" accept=".json,application/json" class="hide">`;
+  // wire range inputs
+  document.querySelectorAll('input[type=range][data-task]').forEach(r=>{
+    r.addEventListener("input",e=>{ const lab=document.querySelector('.pct[data-for="'+r.dataset.task+'"]'); if(lab) lab.textContent=e.target.value+"%"; });
+    r.addEventListener("change",e=>{ commitProgress(r.dataset.task, Number(e.target.value)); });
+  });
+}
+
+function sidebar(urgN){
+  return `
+  <button class="navbtn ${ui.view==="dashboard"?'active':''}" data-act="nav-dash">
+    <span class="lbl">${I.dash} Tableau de bord</span>
+    ${urgN? `<span class="badge">${urgN}</span>`:""}
+  </button>
+  <div class="navlabel">Mes groupes</div>
+  ${groups().length? groups().map(g=>`
+    <button class="navbtn ${ui.view==="group"&&ui.groupId===g.id?'active':''}" data-act="open-group" data-id="${g.id}">
+      <span class="lbl">${g.type==="shopping"?I.cart:I.list}<span class="truncate">${esc(g.name)}</span></span>
+    </button>`).join("") : `<p class="small muted" style="padding:4px 12px">Aucun groupe.</p>`}
+  ${ui.addingGroup? `
+    <div class="card" style="padding:12px;margin-top:10px">
+      <input id="ag-name" placeholder="Nom du groupe" style="margin-bottom:8px">
+      <div class="grid2" style="gap:6px;margin-bottom:8px">
+        <button class="btn btn-sm ${ui.addType==="tasks"?'btn-primary':''}" data-act="ag-type" data-type="tasks">${I.list} Tâches</button>
+        <button class="btn btn-sm ${ui.addType==="shopping"?'btn-primary':''}" data-act="ag-type" data-type="shopping">${I.cart} Courses</button>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="btn btn-sm btn-primary grow" data-act="ag-create">Créer</button>
+        <button class="btn btn-sm btn-ghost" data-act="ag-cancel">Annuler</button>
+      </div>
+    </div>`
+    : `<button class="add-group" data-act="ag-open">${I.plus} Nouveau groupe</button>`}`;
+}
+
+/* ---------- Dashboard ---------- */
+function dashboardView(urgList){
+  urgList.sort((a,b)=>(a.t.priority||9)-(b.t.priority||9));
+  return `
+  <div class="sec-title"><div class="sec-ico">${I.dash}</div>
+    <div><h2>Tableau de bord</h2><p>Ce qui presse, tous groupes confondus</p></div></div>
+  <div class="card" style="padding:16px;margin-bottom:16px">
+    <div class="row" style="margin-bottom:12px">
+      <span style="color:var(--red)">${I.warn}</span>
+      <h3 style="margin:0;font-size:15px">Urgences</h3>
+      <span class="tag" style="background:var(--red-s);color:var(--red)">${urgList.length}</span>
+    </div>
+    ${urgList.length? urgList.map(({t,r})=>{
+      const p=PRIO[t.priority]||PRIO[3];
+      return `<div class="item" style="border-left:4px solid ${p.col};border-radius:12px;border-top:none;padding:12px;margin-bottom:8px;background:#fff;border:1px solid var(--line2);border-left:4px solid ${p.col}">
+        <button class="check" title="Terminer" data-act="task-complete" data-id="${t.id}">${I.check}</button>
+        <div class="grow">
+          <div class="row" style="flex-wrap:wrap;gap:8px"><span style="font-weight:600">${esc(t.title)}</span>
+            <button class="link small" data-act="open-group" data-id="${t.groupId}">${esc(group(t.groupId)?.name||"")}</button></div>
+          <div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:5px">${r.map(x=>`<span class="reason">${I.warn} ${esc(x)}</span>`).join("")}</div>
+          <div class="meta">${t.desiredDate?`<span>Souhaitée : ${fmtDate(t.desiredDate)}</span>`:""}${t.deadline?`<span>Deadline : ${fmtDate(t.deadline)}</span>`:""}<span>${t.progress}%</span></div>
+        </div></div>`;
+    }).join("") : `<p class="muted" style="text-align:center;padding:18px 0;font-size:14px">Rien d'urgent. Tout est sous contrôle.</p>`}
+  </div>
+  <div class="grid2">
+    ${groups().length? groups().map(g=>`
+      <button class="card gcard" data-act="open-group" data-id="${g.id}">
+        <span class="gi">${g.type==="shopping"?I.cart:I.list}</span>
+        <span><span style="font-weight:600;display:block">${esc(g.name)}</span>
+        <span class="small muted">${g.type==="shopping"?"Liste de courses":"Tâches"}</span></span>
+      </button>`).join("")
+      : `<div class="empty" style="grid-column:1/-1"><div class="e-ico">${I.list}</div>
+          <h3>Bienvenue dans Tod</h3><p>Crée ton premier groupe à gauche : une liste de courses ou un groupe de tâches.</p></div>`}
+  </div>`;
+}
+
+/* ---------- Group views ---------- */
+function groupView(){
+  const g=group(ui.groupId);
+  return g.type==="shopping"? shoppingView(g) : taskListView(g);
+}
+
+function groupHeader(g, sub, actions){
+  return `
+  <button class="btn btn-ghost btn-sm" style="margin-bottom:8px;padding-left:4px" data-act="nav-dash">${I.back} Tableau de bord</button>
+  <div class="row" style="flex-wrap:wrap;justify-content:space-between;margin-bottom:16px">
+    <div class="row grow" style="min-width:0">
+      <div class="sec-ico">${g.type==="shopping"?I.cart:I.list}</div>
+      <div class="grow" style="min-width:0">
+        <h2 class="truncate" style="font-size:18px;margin:0;letter-spacing:-.02em">${esc(g.name)}
+          <button class="icon-btn" style="display:inline-grid;width:26px;height:26px;vertical-align:middle" data-act="rename-group" data-id="${g.id}">${I.edit}</button></h2>
+        <p class="small muted truncate" style="margin:0">${sub}</p>
+      </div>
+    </div>
+    <div class="chips">
+      ${actions.map(a=>`<button class="btn btn-sm" data-act="${a.act}">${a.ico} ${a.lbl}</button>`).join("")}
+      <button class="btn btn-sm icon-btn danger" style="width:auto;padding:7px 9px" data-act="del-group" data-id="${g.id}">${I.trash}</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- Shopping ---------- */
+function shoppingView(g){
+  const items=shopVisible(g);
+  const peers = g.sharedId? sharedPeers(g.sharedId) : [];
+  return `
+  ${groupHeader(g, items.length+" produit"+(items.length>1?"s":"")+" à acheter", [
+    {act:"share-shop",ico:I.share,lbl:"Partager"},{act:"export-shop-csv",ico:I.xls,lbl:"Excel"},{act:"print-shop",ico:I.print,lbl:"Imprimer"}])}
+  ${g.sharedId? `<div class="card" style="display:flex;align-items:center;gap:8px;padding:9px 13px;margin-bottom:14px;background:var(--p3s);border-color:#dbeafe">
+      <span style="color:var(--p3)">${I.users}</span>
+      <span class="small" style="color:#1e40af">${peers.length? "Liste partagée avec "+peers.map(p=>esc(p.name)).join(", ") : "Liste partagée — ajoute des membres via Partager"}</span>
+    </div>`:""}
+  <div class="card" style="padding:12px;margin-bottom:16px">
+    <div style="display:grid;grid-template-columns:1fr 84px 84px;gap:8px">
+      <input id="si-prod" placeholder="Produit">
+      <input id="si-qty" placeholder="Qté">
+      <input id="si-unit" placeholder="Unité">
+    </div>
+    <div class="row" style="margin-top:8px;gap:8px">
+      <input id="si-desc" class="grow" placeholder="Détail (marque, rayon…) — optionnel">
+      <button class="btn btn-primary" data-act="shop-add">${I.plus} Ajouter</button>
+    </div>
+  </div>
+  ${items.length? `<div class="card">${items.map(i=>`
+    <div class="item">
+      <button class="check" title="Acheté" data-act="shop-bought" data-id="${i.id}">${I.check}</button>
+      <div class="grow">
+        <div class="row" style="flex-wrap:wrap;gap:8px"><span style="font-weight:600">${esc(i.product)}</span>
+          ${(i.qty||i.unit)?`<span style="color:var(--teal);font-weight:600;font-size:14px">${esc(i.qty)} ${esc(i.unit)}</span>`:""}</div>
+        ${i.desc?`<div class="small muted" style="margin-top:2px">${esc(i.desc)}</div>`:""}
+      </div>
+      <button class="icon-btn danger" data-act="shop-del" data-id="${i.id}">${I.trash}</button>
+    </div>`).join("")}</div>`
+    : `<div class="empty"><div class="e-ico">${I.pkg}</div><h3>Panier vide</h3>
+        <p>Ajoute un produit ci-dessus. Une fois acheté, coche-le et il disparaît de la liste.</p></div>`}`;
+}
+
+/* ---------- Tasks ---------- */
+function taskListView(g){
+  let list = tasksOf(g.id).filter(t=> t.done? ui.filters.done : ui.filters[t.priority]);
+  const byDate=t=> t.deadline||t.desiredDate||"9999-12-31";
+  list.sort((a,b)=>{
+    if(a.done!==b.done) return a.done?1:-1;
+    if(ui.sort==="prio"){ if((a.priority||9)!==(b.priority||9)) return (a.priority||9)-(b.priority||9); return byDate(a).localeCompare(byDate(b)); }
+    if(byDate(a)!==byDate(b)) return byDate(a).localeCompare(byDate(b)); return (a.priority||9)-(b.priority||9);
+  });
+  const all=tasksOf(g.id);
+  const sub = all.filter(t=>!t.done).length+" en cours · "+all.filter(t=>t.done).length+" terminée(s)";
+  return `
+  ${groupHeader(g, sub, [
+    {act:"export-task-csv",ico:I.xls,lbl:"Excel"},{act:"export-task-ics",ico:I.cal,lbl:"Calendrier"},{act:"print-task",ico:I.print,lbl:"Imprimer"}])}
+  <div class="toolbar">
+    <button class="btn btn-primary btn-sm" data-act="task-new">${I.plus} Nouvelle tâche</button>
+    <div class="seg">${I.sort}
+      <button class="${ui.sort==="prio"?'on':''}" data-act="sort" data-sort="prio">Priorité → date</button>
+      <button class="${ui.sort==="date"?'on':''}" data-act="sort" data-sort="date">Date → priorité</button>
+    </div>
+    <div class="seg">${I.filter}
+      ${[1,2,3].map(p=>`<span class="dot ${ui.filters[p]?'on':'off'}" style="background:${PRIO[p].col}" data-act="filter" data-key="${p}"></span>`).join("")}
+      <span class="dot ${ui.filters.done?'on':'off'}" style="background:var(--done)" data-act="filter" data-key="done"></span>
+    </div>
+  </div>
+  ${list.length? list.map(t=>taskCard(t)).join("")
+    : `<div class="empty"><div class="e-ico">${I.list}</div><h3>Aucune tâche à afficher</h3>
+        <p>${all.length?"Ajuste les filtres pour revoir tes tâches.":"Crée ta première tâche pour commencer."}</p></div>`}`;
+}
+
+function taskCard(t){
+  const c = t.done? {col:"var(--done)"} : (PRIO[t.priority]||PRIO[3]);
+  const r = urgency(t);
+  return `
+  <div class="card task" style="border-left-color:${c.col}">
+    <div class="row" style="align-items:flex-start;gap:12px">
+      <button class="check ${t.done?'done':''}" title="${t.done?'Rouvrir':'Terminer'}" data-act="${t.done?'task-reopen':'task-complete'}" data-id="${t.id}">${I.check}</button>
+      <div class="grow">
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <span class="ttl ${t.done?'done':''}">${esc(t.title)}</span>
+          ${!t.done?`<span class="tag" style="background:${c.soft};color:${c.col}">${PRIO[t.priority].short}</span>`:""}
+          ${t.recurrence&&t.recurrence!=="none"?`<span class="tag tag-grey">${I.repeat} ${RECUR[t.recurrence]}</span>`:""}
+          ${t.receivedFrom?`<span class="tag tag-grey">${I.send} Reçue de ${esc(t.receivedFrom)}</span>`:""}
+        </div>
+        ${t.desc?`<p class="muted" style="margin:6px 0 0;font-size:14px">${esc(t.desc)}</p>`:""}
+        <div class="meta">
+          ${t.durationVal?`<span>${I.clock} ${esc(t.durationVal)} ${t.durationUnit==="h"?"h":"j"}</span>`:""}
+          ${t.desiredDate?`<span>Souhaitée : ${fmtDate(t.desiredDate)}</span>`:""}
+          ${t.deadline?`<span style="color:var(--muted);font-weight:600">Deadline : ${fmtDate(t.deadline)}</span>`:""}
+        </div>
+        ${(r&&!t.done)?`<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${r.map(x=>`<span class="reason">${I.warn} ${esc(x)}</span>`).join("")}</div>`:""}
+        ${!t.done?`<div class="progress">
+            <input type="range" min="0" max="100" step="5" value="${t.progress}" data-task="${t.id}" class="grow">
+            <span class="pct" data-for="${t.id}">${t.progress}%</span></div>`
+          :`<div style="margin-top:8px;font-size:12px;font-weight:600;color:var(--done)">Terminée ✓</div>`}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <button class="icon-btn" title="Transférer à un membre" data-act="task-transfer" data-id="${t.id}">${I.send}</button>
+        <button class="icon-btn" data-act="task-edit" data-id="${t.id}">${I.edit}</button>
+        <button class="icon-btn danger" data-act="task-del" data-id="${t.id}">${I.trash}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Task modal ---------- */
+function openTaskModal(task){
+  const t = task || {title:"",desc:"",durationVal:"",durationUnit:"j",desiredDate:"",deadline:"",priority:2,recurrence:"none"};
+  const isNew = !task;
+  $("#modal-root").innerHTML = `
+  <div class="overlay" data-act="modal-close-bg">
+   <div class="modal" id="task-modal">
+    <div class="modal-head"><h3>${isNew?"Nouvelle tâche":"Modifier la tâche"}</h3>
+      <button class="icon-btn" data-act="modal-close">${I.x}</button></div>
+    <input type="hidden" id="tm-id" value="${task?task.id:""}">
+    <input type="hidden" id="tm-prio" value="${t.priority}">
+    <label class="fld"><span>Titre</span><input id="tm-title" value="${esc(t.title)}" placeholder="Que faut-il faire ?"></label>
+    <label class="fld"><span>Description (optionnelle)</span><textarea id="tm-desc" rows="2" placeholder="Détails, contexte…">${esc(t.desc)}</textarea></label>
+    <label class="fld"><span>Priorité</span>
+      <div class="prio-pick">${[1,2,3].map(p=>`<button type="button" class="prio-opt" data-p="${p}"
+        style="background:${t.priority===p?PRIO[p].col:PRIO[p].soft};color:${t.priority===p?'#fff':PRIO[p].col}">${PRIO[p].short}</button>`).join("")}</div></label>
+    <div class="grid2">
+      <label class="fld"><span>Durée de réalisation</span>
+        <div class="row" style="gap:6px"><input id="tm-durv" type="number" min="0" value="${esc(t.durationVal)}" placeholder="—">
+        <select id="tm-duru" style="width:auto"><option value="j"${t.durationUnit==="j"?" selected":""}>jours</option><option value="h"${t.durationUnit==="h"?" selected":""}>heures</option></select></div></label>
+      <label class="fld"><span>Récurrence</span>
+        <select id="tm-rec">${Object.entries(RECUR).map(([k,v])=>`<option value="${k}"${t.recurrence===k?" selected":""}>${v}</option>`).join("")}</select></label>
+    </div>
+    <div class="grid2">
+      <label class="fld"><span>Date souhaitée</span><input id="tm-dd" type="date" value="${esc(t.desiredDate)}"></label>
+      <label class="fld"><span>Deadline</span><input id="tm-dl" type="date" value="${esc(t.deadline)}"></label>
+    </div>
+    <div class="row" style="gap:8px;margin-top:6px">
+      <button class="btn btn-primary grow" data-act="task-save">${isNew?"Créer la tâche":"Enregistrer"}</button>
+      <button class="btn btn-ghost" data-act="modal-close">Annuler</button>
+    </div>
+   </div></div>`;
+  document.querySelectorAll(".prio-opt").forEach(b=>b.addEventListener("click",()=>{
+    const p=Number(b.dataset.p); $("#tm-prio").value=p;
+    document.querySelectorAll(".prio-opt").forEach(x=>{ const xp=Number(x.dataset.p);
+      x.style.background = xp===p?PRIO[xp].col:PRIO[xp].soft; x.style.color = xp===p?"#fff":PRIO[xp].col; });
+  }));
+  $("#tm-title").focus();
+}
+function closeModal(){ $("#modal-root").innerHTML=""; }
+
+/* ---------- Share / Transfer modals ---------- */
+function openShareModal(g){
+  const others=db.profiles.filter(p=>p.id!==session);
+  const sid=g.sharedId;
+  $("#modal-root").innerHTML=`
+  <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:440px">
+    <div class="modal-head"><h3>Partager « ${esc(g.name)} »</h3><button class="icon-btn" data-act="modal-close">${I.x}</button></div>
+    ${others.length? `
+      <p class="small muted" style="margin:0 0 12px;line-height:1.5">Coche les membres avec qui partager cette liste. Vous voyez et modifiez les mêmes produits ; un produit coché disparaît pour tout le monde.</p>
+      ${others.map(p=>{ const has = sid && profileHasShared(p.id,sid);
+        return `<label class="btn" style="width:100%;justify-content:flex-start;gap:10px;margin-bottom:8px;cursor:pointer">
+          <input type="checkbox" data-share-pid="${p.id}" ${has?"checked":""} style="width:auto">
+          <span class="avatar">${esc((p.name[0]||"?").toUpperCase())}</span>
+          <span style="font-weight:600">${esc(p.name)}</span></label>`; }).join("")}
+      <button class="btn btn-primary" style="width:100%;margin-top:6px" data-act="share-apply" data-id="${g.id}">Enregistrer le partage</button>`
+    : `<p class="muted" style="font-size:14px;line-height:1.5">Aucun autre membre n'a encore de profil sur cet appareil. Ajoute un membre depuis le menu en haut à droite, puis reviens ici.</p>`}
+  </div></div>`;
+}
+function openTransferModal(t){
+  if(!t) return;
+  const others=db.profiles.filter(p=>p.id!==session);
+  $("#modal-root").innerHTML=`
+  <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>Transférer la tâche</h3><button class="icon-btn" data-act="modal-close">${I.x}</button></div>
+    <p class="small muted" style="margin:0 0 12px;line-height:1.5">« ${esc(t.title)} » quittera ta liste et arrivera chez le membre choisi, dans son groupe « Tâches reçues ».</p>
+    ${others.length? others.map(p=>`<button class="btn" style="width:100%;justify-content:flex-start;gap:10px;margin-bottom:8px" data-act="do-transfer" data-tid="${t.id}" data-pid="${p.id}">
+        <span class="avatar">${esc((p.name[0]||"?").toUpperCase())}</span><span style="font-weight:600">${esc(p.name)}</span></button>`).join("")
+      : `<p class="muted" style="font-size:14px;line-height:1.5">Aucun autre membre n'a de profil sur cet appareil. Ajoute un membre depuis le menu en haut à droite.</p>`}
+  </div></div>`;
+}
+
+/* ---------- Menu (logout / backup) ---------- */
+function openMenu(){
+  const me=db.profiles.find(p=>p.id===session);
+  $("#modal-root").innerHTML=`
+  <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>${esc(me.name)}</h3><button class="icon-btn" data-act="modal-close">${I.x}</button></div>
+    <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="backup">${I.save} Sauvegarde complète (tous les profils)</button>
+    <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="restore-menu">${I.cal} Restaurer une sauvegarde</button>
+    <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="add-profile">${I.plus} Ajouter un membre de la famille</button>
+    <button class="btn danger" style="width:100%;justify-content:flex-start;margin-bottom:14px" data-act="logout">${I.logout} Changer de profil</button>
+    <p class="small muted" style="line-height:1.5;margin:0">La sauvegarde complète crée un fichier à déposer dans iCloud Drive ou à envoyer par AirDrop, pour retrouver les mêmes profils sur un autre appareil.</p>
+  </div></div>`;
+}
+
+/* ====================== Actions ====================== */
+function commitProgress(id,p){
+  const t=D().tasks.find(x=>x.id===id); if(!t) return;
+  if(p>=100){ completeTask(id); return; }
+  t.progress=p; t.done=false; save(); renderApp();
+}
+function completeTask(id){
+  const t=D().tasks.find(x=>x.id===id); if(!t) return;
+  t.progress=100; t.done=true; t.completedAt=new Date().toISOString();
+  if(t.recurrence && t.recurrence!=="none"){
+    D().tasks.push({ ...t, id:uid(), progress:0, done:false, completedAt:undefined,
+      desiredDate:shiftDate(t.desiredDate,t.recurrence), deadline:shiftDate(t.deadline,t.recurrence) });
+  }
+  save(); render();
+}
+function reopenTask(id){ const t=D().tasks.find(x=>x.id===id); if(!t) return; t.done=false; t.completedAt=undefined; t.progress=0; save(); render(); }
+
+function doLogin(){
+  const p=db.profiles.find(x=>x.id===authSel); if(!p) return;
+  const pw=$("#login-pw").value;
+  if(hashPw(pw,p.salt)!==p.hash){ const e=$("#login-err"); if(e) e.textContent="Mot de passe incorrect."; return; }
+  setSession(p.id); ui={view:"dashboard",groupId:null,sort:"prio",filters:{1:true,2:true,3:true,done:true},addingGroup:false,addType:"tasks"};
+  render();
+}
+function createProfile(fromMenu){
+  const name=$("#np-name").value.trim(), pw=$("#np-pw").value, pw2=$("#np-pw2").value;
+  if(!name){ alert("Indique un prénom."); return; }
+  if(pw.length<3){ alert("Choisis un mot de passe (3 caractères minimum)."); return; }
+  if(pw!==pw2){ alert("Les deux mots de passe ne correspondent pas."); return; }
+  const salt=uid(); const id=uid();
+  db.profiles.push({id,name,salt,hash:hashPw(pw,salt)});
+  db.data[id]={groups:[],shopping:[],tasks:[]};
+  save();
+  if(fromMenu){ closeModal(); alert("Profil « "+name+" » créé. Il pourra se connecter depuis l'écran d'accueil."); render(); }
+  else { authMode="login"; authSel=id; render(); }
+}
+
+function pickRestore(){ const f=$("#restore-file"); if(f){ f.onchange=e=>{ if(e.target.files[0]) restoreFromFile(e.target.files[0]); }; f.click(); } }
+
+document.addEventListener("click", e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id;
+
+  // auth
+  if(act==="auth-create"){ authMode="create"; render(); return; }
+  if(act==="auth-login"){ authMode="login"; render(); return; }
+  if(act==="auth-restore-prompt"){ pickRestore(); return; }
+  if(act==="create-profile"){ createProfile(false); return; }
+  if(act==="pick-profile"){ authSel=id; render(); return; }
+  if(act==="do-login"){ doLogin(); return; }
+
+  // menu
+  if(act==="open-menu"){ openMenu(); return; }
+  if(act==="logout"){ closeModal(); setSession(null); authMode="login"; authSel=null; render(); return; }
+  if(act==="backup"){ backupAll(); return; }
+  if(act==="restore-menu"){ if(confirm("Restaurer remplacera TOUS les profils et données de cet appareil. Continuer ?")) pickRestore(); return; }
+  if(act==="add-profile"){ closeModal(); authMode="create"; addProfileFlow=true; renderAddProfileModal(); return; }
+
+  // nav
+  if(act==="nav-dash"){ ui.view="dashboard"; ui.groupId=null; render(); return; }
+  if(act==="open-group"){ closeModal(); ui.view="group"; ui.groupId=id; render(); return; }
+
+  // group add
+  if(act==="ag-open"){ ui.addingGroup=true; render(); setTimeout(()=>{const n=$("#ag-name"); if(n)n.focus();},0); return; }
+  if(act==="ag-cancel"){ ui.addingGroup=false; render(); return; }
+  if(act==="ag-type"){ ui.addType=el.dataset.type; render(); return; }
+  if(act==="ag-create"){ const n=$("#ag-name").value.trim(); if(!n) return;
+    const g={id:uid(),name:n,type:ui.addType}; D().groups.push(g); ui.addingGroup=false; ui.view="group"; ui.groupId=g.id; save(); render(); return; }
+  if(act==="rename-group"){ const g=group(id); const n=prompt("Nom du groupe :",g.name); if(n&&n.trim()){ g.name=n.trim(); save(); render(); } return; }
+  if(act==="del-group"){ const g=group(id);
+    if(g.sharedId){ const sid=g.sharedId;
+      if(confirm("Retirer « "+g.name+" » de tes listes ?\nElle reste disponible pour les autres membres avec qui elle est partagée.")){
+        D().groups=D().groups.filter(x=>x.id!==id); sharedOrphanCleanup(sid);
+        ui.view="dashboard"; ui.groupId=null; save(); render(); } return; }
+    if(confirm("Supprimer « "+g.name+" » et tout son contenu ?")){
+      D().groups=D().groups.filter(x=>x.id!==id); D().shopping=D().shopping.filter(x=>x.groupId!==id); D().tasks=D().tasks.filter(x=>x.groupId!==id);
+      ui.view="dashboard"; ui.groupId=null; save(); render(); } return; }
+
+  // shopping
+  if(act==="shop-add"){ const g=group(ui.groupId); const prod=$("#si-prod").value.trim(); if(!prod) return;
+    shopAdd(g,{id:uid(),product:prod,qty:$("#si-qty").value.trim(),unit:$("#si-unit").value.trim(),desc:$("#si-desc").value.trim(),bought:false});
+    save(); render(); setTimeout(()=>{const p=$("#si-prod"); if(p)p.focus();},0); return; }
+  if(act==="shop-bought"){ const it=shopFind(group(ui.groupId),id); if(it){ it.bought=true; save(); render(); } return; }
+  if(act==="shop-del"){ shopDel(group(ui.groupId),id); save(); render(); return; }
+  if(act==="export-shop-csv"){ const g=group(ui.groupId); const rows=shopVisible(g).map(i=>({Produit:i.product,Quantité:i.qty,Unité:i.unit,Détail:i.desc}));
+    exportCSV(rows.length?rows:[{Produit:"",Quantité:"",Unité:"",Détail:""}], "Courses - "+g.name+".csv"); return; }
+  if(act==="print-shop"){ printShopping(group(ui.groupId)); return; }
+  if(act==="share-shop"){ openShareModal(group(ui.groupId)); return; }
+  if(act==="share-apply"){ const g=group(id);
+    const checks=[...document.querySelectorAll("[data-share-pid]")];
+    if(!g.sharedId && !checks.some(c=>c.checked)){ closeModal(); return; }
+    ensureShared(g);
+    checks.forEach(c=>{ const pid=c.dataset.sharePid; if(c.checked) grantShared(pid,g.sharedId,g.name); else revokeShared(pid,g.sharedId); });
+    sharedOrphanCleanup(g.sharedId); save(); closeModal(); render(); return; }
+
+  // tasks
+  if(act==="task-new"){ openTaskModal(null); return; }
+  if(act==="task-edit"){ openTaskModal(D().tasks.find(x=>x.id===id)); return; }
+  if(act==="task-del"){ if(confirm("Supprimer cette tâche ?")){ D().tasks=D().tasks.filter(x=>x.id!==id); save(); render(); } return; }
+  if(act==="task-complete"){ completeTask(id); return; }
+  if(act==="task-reopen"){ reopenTask(id); return; }
+  if(act==="task-transfer"){ openTransferModal(D().tasks.find(x=>x.id===id)); return; }
+  if(act==="do-transfer"){ const tid=el.dataset.tid, pid=el.dataset.pid;
+    const t=D().tasks.find(x=>x.id===tid); if(!t) return;
+    const me=db.profiles.find(p=>p.id===session); const tgt=db.data[pid];
+    let rg=tgt.groups.find(x=>x.type==="tasks" && x.received);
+    if(!rg){ rg={id:uid(),name:"Tâches reçues",type:"tasks",received:true}; tgt.groups.push(rg); }
+    tgt.tasks.push({ ...t, id:uid(), groupId:rg.id, receivedFrom:me.name });
+    D().tasks=D().tasks.filter(x=>x.id!==tid);
+    save(); closeModal(); render(); return; }
+  if(act==="task-save"){ saveTask(); return; }
+  if(act==="modal-close"){ closeModal(); return; }
+  if(act==="modal-close-bg"){ if(e.target.classList.contains("overlay")) closeModal(); return; }
+  if(act==="sort"){ ui.sort=el.dataset.sort; render(); return; }
+  if(act==="filter"){ const k=el.dataset.key; ui.filters[k]=!ui.filters[k]; render(); return; }
+  if(act==="export-task-csv"){ const g=group(ui.groupId); const rows=tasksOf(g.id).map(t=>({
+      Priorité:t.done?"Terminée":(PRIO[t.priority]?.short||""), Titre:t.title, Description:t.desc,
+      Durée:t.durationVal?(t.durationVal+" "+(t.durationUnit==="h"?"h":"j")):"", "Date souhaitée":t.desiredDate, Deadline:t.deadline,
+      "Avancement %":t.progress, Récurrence:RECUR[t.recurrence]||"Aucune", État:t.done?"Terminée":"En cours" }));
+    exportCSV(rows.length?rows:[{Titre:""}], "Tâches - "+g.name+".csv"); return; }
+  if(act==="export-task-ics"){ const g=group(ui.groupId); const dated=tasksOf(g.id).filter(t=>!t.done&&(t.deadline||t.desiredDate));
+    if(!dated.length){ alert("Aucune tâche avec une date à exporter."); return; } exportICS(dated, "Tod - "+g.name+".ics"); return; }
+  if(act==="print-task"){ printTasks(group(ui.groupId)); return; }
+});
+
+function saveTask(){
+  const title=$("#tm-title").value.trim(); if(!title){ $("#tm-title").focus(); return; }
+  const payload={
+    title, desc:$("#tm-desc").value.trim(),
+    durationVal: $("#tm-durv").value===""? "" : Number($("#tm-durv").value),
+    durationUnit:$("#tm-duru").value, recurrence:$("#tm-rec").value,
+    desiredDate:$("#tm-dd").value, deadline:$("#tm-dl").value, priority:Number($("#tm-prio").value),
+  };
+  const id=$("#tm-id").value;
+  if(id){ const t=D().tasks.find(x=>x.id===id); Object.assign(t,payload); }
+  else { D().tasks.push({id:uid(),groupId:ui.groupId,progress:0,done:false,...payload}); }
+  save(); closeModal(); render();
+}
+
+/* add-profile-from-menu modal */
+let addProfileFlow=false;
+function renderAddProfileModal(){
+  $("#modal-root").innerHTML=`
+  <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>Ajouter un membre</h3><button class="icon-btn" data-act="modal-close-add">${I.x}</button></div>
+    <label class="fld"><span>Prénom</span><input id="np-name" placeholder="ex : Tristan" autocomplete="off"></label>
+    <label class="fld"><span>Mot de passe</span><input id="np-pw" type="password" autocomplete="new-password"></label>
+    <label class="fld"><span>Confirmer</span><input id="np-pw2" type="password" autocomplete="new-password"></label>
+    <button class="btn btn-primary" style="width:100%" data-act="create-profile-menu">Créer le profil</button>
+  </div></div>`;
+}
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  if(el.dataset.act==="modal-close-add"){ addProfileFlow=false; closeModal(); return; }
+  if(el.dataset.act==="create-profile-menu"){ createProfile(true); addProfileFlow=false; return; }
+});
+
+/* ---------- Print builders ---------- */
+function printShopping(g){
+  const rows=shopVisible(g).map(i=>`<tr><td>${esc(i.product)}</td><td>${esc(i.qty)} ${esc(i.unit)}</td><td>${esc(i.desc)}</td></tr>`).join("");
+  $("#print-root").innerHTML=`<h1>Tod — ${esc(g.name)}</h1><p class="psub">Liste de courses · ${new Date().toLocaleString("fr-FR")}</p>
+    <table><thead><tr><th>Produit</th><th>Quantité</th><th>Détail</th></tr></thead><tbody>${rows||'<tr><td colspan="3" style="text-align:center;color:#999">— vide —</td></tr>'}</tbody></table>`;
+  setTimeout(()=>window.print(),60);
+}
+function printTasks(g){
+  const list=tasksOf(g.id);
+  const rows=list.map(t=>`<tr><td>${t.done?"Terminée ✓":(PRIO[t.priority]?.short||"")}</td><td>${esc(t.title)}</td><td>${esc(t.desc)}</td>
+    <td>${t.desiredDate?fmtDate(t.desiredDate):""}</td><td>${t.deadline?fmtDate(t.deadline):""}</td><td>${t.done?"100%":t.progress+"%"}</td></tr>`).join("");
+  $("#print-root").innerHTML=`<h1>Tod — ${esc(g.name)}</h1><p class="psub">Tâches · ${new Date().toLocaleString("fr-FR")}</p>
+    <table><thead><tr><th>Prio</th><th>Titre</th><th>Description</th><th>Souhaitée</th><th>Deadline</th><th>État</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" style="text-align:center;color:#999">— vide —</td></tr>'}</tbody></table>`;
+  setTimeout(()=>window.print(),60);
+}
+
+/* ====================== Go ====================== */
+render();
+</script>
+</body>
+</html>
