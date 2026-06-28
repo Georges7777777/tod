@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Tod">
 <meta name="theme-color" content="#0f766e">
 <title>Tod by Georges Viana</title>
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f766e'/%3E%3Cpath d='M55 92l22 22 48-52' stroke='white' stroke-width='14' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 16l5 5 9-11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
 <style>
   :root{
     --teal:#0f766e; --teal-d:#115e59; --ink:#1c1917; --muted:#78716c; --muted2:#a8a29e;
@@ -181,6 +181,7 @@ try { localStorage.setItem("__todtest","1"); localStorage.removeItem("__todtest"
 catch(e){ STORAGE_OK = false; }
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return _mem[k] ?? null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ _mem[k]=v; } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete _mem[k]; } }
 function ssGet(k){ try{ return sessionStorage.getItem(k); }catch(e){ return _memS[k] ?? null; } }
 function ssSet(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){ _memS[k]=v; } }
 function ssDel(k){ try{ sessionStorage.removeItem(k); }catch(e){ delete _memS[k]; } }
@@ -189,12 +190,21 @@ let db = (()=>{ try{ return JSON.parse(lsGet(LS)) || null }catch(e){ return null
          || { profiles:[], data:{} };
 let session = ssGet("tod_session") || null;
 if(session && !db.data[session]) session = null;
-/* migration / intégrité */
-if(!db.shared) db.shared = { lists:{} };
-if(!db.shared.lists) db.shared.lists = {};
-Object.values(db.data).forEach(d=>{ d.groups=d.groups||[]; d.shopping=d.shopping||[]; d.tasks=d.tasks||[]; });
 
-function save(){ lsSet(LS, JSON.stringify(db)); }
+function normalizeDb(){
+  if(!db.profiles) db.profiles=[];
+  if(!db.data) db.data={};
+  if(!db.shared) db.shared={lists:{}};
+  if(!db.shared.lists) db.shared.lists={};
+  Object.values(db.data).forEach(d=>{ d.groups=d.groups||[]; d.shopping=d.shopping||[]; d.tasks=d.tasks||[]; });
+}
+normalizeDb();
+
+const now = ()=>Date.now();
+function stamp(o){ o.u=now(); return o; }
+
+function rawSave(){ lsSet(LS, JSON.stringify(db)); }
+function save(){ rawSave(); schedulePush(); }
 function setSession(id){ session=id; if(id) ssSet("tod_session",id); else ssDel("tod_session"); }
 
 /* ====================== Helpers ====================== */
@@ -239,39 +249,37 @@ function urgency(t, now=new Date()){
 
 /* ====================== Data accessors ====================== */
 function D(){ return db.data[session]; }                 // current profile data
-function groups(){ return D().groups; }
-function group(id){ return D().groups.find(g=>g.id===id); }
-function shoppingOf(gid){ return D().shopping.filter(s=>s.groupId===gid); }
-function tasksOf(gid){ return D().tasks.filter(t=>t.groupId===gid); }
+function groups(){ return D().groups.filter(g=>!g.d); }
+function group(id){ return D().groups.find(g=>g.id===id && !g.d); }
+function shoppingOf(gid){ return D().shopping.filter(s=>s.groupId===gid && !s.d); }
+function tasksOf(gid){ return D().tasks.filter(t=>t.groupId===gid && !t.d); }
 
 /* ---- Listes de courses partagées ---- */
 function shopVisible(g){
   const arr = g.sharedId ? (db.shared.lists[g.sharedId]?.items||[]) : D().shopping.filter(s=>s.groupId===g.id);
-  return arr.filter(i=>!i.bought);
+  return arr.filter(i=>!i.bought && !i.d);
 }
 function shopAdd(g, it){
+  touch(it);
   if(g.sharedId){ db.shared.lists[g.sharedId].items.push(it); }
   else { it.groupId=g.id; D().shopping.push(it); }
 }
-function shopFind(g, id){ const arr = g.sharedId ? db.shared.lists[g.sharedId].items : D().shopping; return arr.find(x=>x.id===id); }
-function shopDel(g, id){
-  if(g.sharedId){ const L=db.shared.lists[g.sharedId]; L.items=L.items.filter(x=>x.id!==id); }
-  else { D().shopping=D().shopping.filter(x=>x.id!==id); }
-}
+function shopFind(g, id){ const arr = g.sharedId ? db.shared.lists[g.sharedId].items : D().shopping; return arr.find(x=>x.id===id && !x.d); }
+function shopDel(g, id){ const it=shopFind(g,id); if(it) kill(it); }
 function ensureShared(g){
   if(g.sharedId) return db.shared.lists[g.sharedId];
   const sid=uid();
-  const items=D().shopping.filter(s=>s.groupId===g.id).map(s=>({id:s.id,product:s.product,qty:s.qty,unit:s.unit,desc:s.desc,bought:s.bought}));
-  db.shared.lists[sid]={id:sid,name:g.name,items};
-  D().shopping=D().shopping.filter(s=>s.groupId!==g.id);
-  g.sharedId=sid;
+  const items=D().shopping.filter(s=>s.groupId===g.id && !s.d).map(s=>touch({id:s.id,product:s.product,qty:s.qty,unit:s.unit,desc:s.desc,bought:s.bought}));
+  db.shared.lists[sid]=touch({id:sid,name:g.name,items});
+  D().shopping.filter(s=>s.groupId===g.id).forEach(kill);
+  g.sharedId=sid; touch(g);
   return db.shared.lists[sid];
 }
-function profileHasShared(pid,sid){ return (db.data[pid].groups||[]).some(gr=>gr.sharedId===sid); }
-function grantShared(pid,sid,name){ if(!profileHasShared(pid,sid)) db.data[pid].groups.push({id:uid(),name,type:"shopping",sharedId:sid}); }
-function revokeShared(pid,sid){ db.data[pid].groups=db.data[pid].groups.filter(gr=>gr.sharedId!==sid); }
-function sharedPeers(sid){ return db.profiles.filter(p=>p.id!==session && profileHasShared(p.id,sid)); }
-function sharedOrphanCleanup(sid){ if(sid && !db.profiles.some(p=>profileHasShared(p.id,sid))) delete db.shared.lists[sid]; }
+function profileHasShared(pid,sid){ return (db.data[pid].groups||[]).some(gr=>gr.sharedId===sid && !gr.d); }
+function grantShared(pid,sid,name){ if(!profileHasShared(pid,sid)) db.data[pid].groups.push(touch({id:uid(),name,type:"shopping",sharedId:sid})); }
+function revokeShared(pid,sid){ (db.data[pid].groups||[]).filter(gr=>gr.sharedId===sid && !gr.d).forEach(kill); }
+function sharedPeers(sid){ return liveProfiles().filter(p=>p.id!==session && profileHasShared(p.id,sid)); }
+function sharedOrphanCleanup(sid){ if(sid && db.shared.lists[sid] && !db.profiles.some(p=>profileHasShared(p.id,sid))) kill(db.shared.lists[sid]); }
 
 
 /* ====================== Exports ====================== */
@@ -315,6 +323,150 @@ function restoreFromFile(file, replace){
   fr.readAsText(file);
 }
 
+/* ====================== Sync (cloud) ====================== */
+function touch(o){ o.u = Date.now(); return o; }
+function kill(o){ o.d = Date.now(); return o; }
+function recTime(r){ return Math.max(r.u||0, r.d||0); }
+function liveProfiles(){ return db.profiles.filter(p=>!p.d); }
+
+function mergeColl(a,b){
+  const m=new Map();
+  (a||[]).forEach(r=>m.set(r.id,r));
+  (b||[]).forEach(r=>{ const c=m.get(r.id); if(!c || recTime(r)>=recTime(c)) m.set(r.id,r); });
+  return [...m.values()];
+}
+function mergeProfileData(a,b){
+  a=a||{groups:[],shopping:[],tasks:[]}; b=b||{groups:[],shopping:[],tasks:[]};
+  return { groups:mergeColl(a.groups,b.groups), shopping:mergeColl(a.shopping,b.shopping), tasks:mergeColl(a.tasks,b.tasks) };
+}
+function mergeSharedLists(a,b){
+  a=a||{}; b=b||{}; const out={};
+  new Set([...Object.keys(a),...Object.keys(b)]).forEach(id=>{
+    const x=a[id], y=b[id];
+    if(x&&y){ const meta = recTime(y)>=recTime(x)? y : x; out[id]={ ...meta, items:mergeColl(x.items,y.items) }; }
+    else out[id]= x||y;
+  });
+  return out;
+}
+function mergeDb(a,b){
+  const out={ profiles:mergeColl(a.profiles,b.profiles), data:{}, shared:{lists:mergeSharedLists((a.shared||{}).lists,(b.shared||{}).lists)} };
+  new Set([...Object.keys(a.data||{}),...Object.keys(b.data||{})]).forEach(pid=> out.data[pid]=mergeProfileData((a.data||{})[pid],(b.data||{})[pid]));
+  return out;
+}
+function purgeTombstones(){
+  const cut=Date.now()-30*864e5;
+  const dead=r=>r.d && r.d<cut;
+  db.profiles=db.profiles.filter(p=>!dead(p));
+  Object.values(db.data).forEach(d=>{ d.groups=d.groups.filter(g=>!dead(g)); d.shopping=d.shopping.filter(s=>!dead(s)); d.tasks=d.tasks.filter(t=>!dead(t)); });
+  Object.keys(db.shared.lists).forEach(id=>{ const L=db.shared.lists[id]; if(dead(L)){ delete db.shared.lists[id]; return; } L.items=(L.items||[]).filter(i=>!dead(i)); });
+}
+
+let syncCfg = (()=>{ try{ return JSON.parse(lsGet("tod_sync_cfg")) }catch(e){ return null } })();
+let syncState = syncCfg ? "busy" : "off";   // off | idle | busy | offline | error
+let pushTimer=null, syncing=false;
+
+function setSyncState(s){ syncState=s; updateSyncPill(); }
+function schedulePush(){ if(!syncCfg) return; clearTimeout(pushTimer); pushTimer=setTimeout(()=>syncOnce(false), 1200); }
+let syncTimer=null;
+function startSyncLoop(){
+  clearInterval(syncTimer);
+  if(!syncCfg){ setSyncState("off"); return; }
+  syncOnce(true);
+  syncTimer=setInterval(()=>{ if(typeof document==="undefined" || !document.hidden) syncOnce(false); }, 15000);
+}
+function maybeUpgradeAuthMode(){ if(!session && liveProfiles().length>0 && authMode==="create") authMode="login"; }
+function safeRender(){
+  const a=document.activeElement;
+  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;            // ne pas perturber une saisie
+  if(($("#modal-root").innerHTML||"").trim()) return;                      // ne pas casser une fenêtre ouverte
+  maybeUpgradeAuthMode(); render();
+}
+
+async function remoteGet(){
+  const {url,key,space}=syncCfg;
+  const r=await fetch(url.replace(/\/+$/,"")+"/rest/v1/tod_state?space=eq."+encodeURIComponent(space)+"&select=data,rev",
+    {headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/json"}});
+  if(!r.ok) throw new Error("GET "+r.status);
+  const rows=await r.json();
+  return rows[0] ? {data:rows[0].data, rev:rows[0].rev||0} : null;
+}
+async function remotePut(data, rev){
+  const {url,key,space}=syncCfg;
+  const r=await fetch(url.replace(/\/+$/,"")+"/rest/v1/tod_state?on_conflict=space",
+    {method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},
+     body:JSON.stringify([{space,data,rev,updated_at:new Date().toISOString()}])});
+  if(!r.ok) throw new Error("PUT "+r.status);
+}
+async function syncOnce(doRender){
+  if(!syncCfg || syncing) return;
+  syncing=true; setSyncState("busy");
+  const before=JSON.stringify(db);
+  try{
+    const remote=await remoteGet();
+    if(remote){
+      const merged=mergeDb(db, remote.data||{profiles:[],data:{},shared:{lists:{}}});
+      db=merged; lsSet(LS, JSON.stringify(db));
+      if(JSON.stringify(db)!==JSON.stringify(remote.data)) await remotePut(db, (remote.rev||0)+1);
+    } else {
+      await remotePut(db, 1);
+    }
+    setSyncState("idle");
+    const changed = JSON.stringify(db)!==before;
+    if(doRender){ maybeUpgradeAuthMode(); render(); }
+    else if(changed){ safeRender(); }
+    else updateSyncPill();
+  }catch(e){
+    setSyncState((typeof navigator!=="undefined" && navigator.onLine===false) ? "offline" : "error");
+  }finally{ syncing=false; }
+}
+
+function syncPill(){
+  if(!syncCfg) return `<button class="icon-btn" title="Configurer la synchronisation" data-act="open-sync">${I.cloudoff}</button>`;
+  const map={ idle:{i:I.cloudok,c:"#0f766e",t:"Synchronisé"}, busy:{i:I.cloud,c:"#a8a29e",t:"Synchronisation…"},
+    offline:{i:I.cloudoff,c:"#a8a29e",t:"Hors ligne"}, error:{i:I.cloudoff,c:"#ef4444",t:"Erreur de sync"}, off:{i:I.cloudoff,c:"#a8a29e",t:""} };
+  const s=map[syncState]||map.idle;
+  return `<button class="icon-btn" title="${s.t}" style="color:${s.c}" data-act="open-sync">${s.i}</button>`;
+}
+function updateSyncPill(){ const el=$("#sync-pill"); if(el) el.innerHTML=syncPill(); }
+
+function genCode(){ return (Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10)).toUpperCase(); }
+function cfgToString(c){ try{ return btoa(unescape(encodeURIComponent(JSON.stringify(c)))); }catch(e){ return ""; } }
+function cfgFromString(s){ try{ return JSON.parse(decodeURIComponent(escape(atob(s.trim())))); }catch(e){ return null; } }
+
+function openSyncModal(){
+  const c=syncCfg||{url:"",key:"",space:genCode()};
+  $("#modal-root").innerHTML=`
+  <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:480px">
+    <div class="modal-head"><h3>Synchronisation</h3><button class="icon-btn" data-act="modal-close">${I.x}</button></div>
+    ${syncCfg? `<div class="card" style="padding:11px 13px;margin-bottom:14px;background:var(--done-s);border-color:#a7f3d0">
+        <div class="small" style="color:#065f46;line-height:1.5">Synchronisation active. Pour relier un autre appareil, copie le lien ci-dessous et colle-le dans Tod sur cet appareil.</div></div>`:
+      `<p class="small muted" style="margin:0 0 12px;line-height:1.5">Relie tes appareils via un petit espace cloud gratuit (Supabase). À configurer une fois ; ensuite tout se synchronise automatiquement.</p>`}
+
+    <details style="margin-bottom:12px"><summary class="link" style="cursor:pointer">Comment obtenir les 2 valeurs ? (1ère fois)</summary>
+      <div class="small muted" style="line-height:1.6;margin-top:8px">
+        1. Crée un compte gratuit sur supabase.com → New project.<br>
+        2. Menu <b>SQL Editor</b> → colle le script que Claude t'a donné → Run.<br>
+        3. Menu <b>Project Settings → API</b> : copie <b>Project URL</b> et la clé <b>anon public</b>.<br>
+        4. Colle-les ci-dessous, garde le code famille, puis Enregistrer.
+      </div>
+    </details>
+
+    <label class="fld"><span>URL du projet Supabase</span><input id="sy-url" value="${esc(c.url)}" placeholder="https://xxxx.supabase.co"></label>
+    <label class="fld"><span>Clé « anon public »</span><input id="sy-key" value="${esc(c.key)}" placeholder="eyJhbGciOi…"></label>
+    <label class="fld"><span>Code famille (identique sur tous les appareils)</span>
+      <div class="row" style="gap:6px"><input id="sy-space" value="${esc(c.space)}"><button class="btn btn-sm" data-act="sync-gencode">Générer</button></div></label>
+
+    <button class="btn btn-primary" style="width:100%;margin-top:4px" data-act="sync-save">Activer la synchronisation</button>
+
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)">
+      <label class="fld"><span>Relier cet appareil avec un lien copié</span>
+        <div class="row" style="gap:6px"><input id="sy-paste" placeholder="Coller le lien de configuration"><button class="btn btn-sm" data-act="sync-paste">OK</button></div></label>
+      ${syncCfg? `<button class="btn btn-sm" style="width:100%;margin-bottom:8px" data-act="sync-copy">Copier le lien de configuration</button>
+        <button class="btn btn-sm danger" style="width:100%" data-act="sync-off">Désactiver la synchronisation</button>`:""}
+    </div>
+  </div></div>`;
+}
+
 /* ====================== UI state ====================== */
 let ui = { view:"dashboard", groupId:null, sort:"prio", filters:{1:true,2:true,3:true,done:true}, addingGroup:false, addType:"tasks" };
 
@@ -343,6 +495,10 @@ const I = {
   share:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
   send:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
   users:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+  cloud:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.3A5 5 0 1 0 7 12a4 4 0 0 0 0 8h11a4 4 0 0 0 0-8z"/></svg>',
+  cloudok:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.3A5 5 0 1 0 7 12a4 4 0 0 0 0 8h11a4 4 0 0 0 .5-7.9"/><path d="M9 14l2 2 4-4"/></svg>',
+  cloudoff:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M9 5.5A5 5 0 0 1 16.7 10H18a4 4 0 0 1 2.5 7.2M6.3 7.3A5 5 0 0 0 7 12a4 4 0 0 0 0 8h9"/></svg>',
+  lock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
 };
 
 /* ====================== Render ====================== */
@@ -358,7 +514,7 @@ function render(){
 }
 
 /* ---------- Auth ---------- */
-let authMode = db.profiles.length? "login" : "create";
+let authMode = liveProfiles().length? "login" : "create";
 let authSel = null;
 function renderAuth(){
   const app=$("#app");
@@ -369,15 +525,16 @@ function renderAuth(){
       <h1 style="margin:0 0 2px;font-size:22px;letter-spacing:-.02em">Tod</h1>
       <p class="muted" style="margin:0 0 22px">by Georges Viana</p>
       <div class="card" style="padding:18px;text-align:left">
-        <h3 style="margin:0 0 14px;font-size:16px">${db.profiles.length?"Nouveau profil":"Créer le premier profil"}</h3>
+        <h3 style="margin:0 0 14px;font-size:16px">${liveProfiles().length?"Nouveau profil":"Créer le premier profil"}</h3>
         <label class="fld"><span>Prénom</span><input id="np-name" placeholder="ex : Christine" autocomplete="off"></label>
-        <label class="fld"><span>Mot de passe</span><input id="np-pw" type="password" placeholder="Mot de passe" autocomplete="new-password"></label>
+        <label class="fld"><span>Mot de passe (facultatif)</span><input id="np-pw" type="password" placeholder="Laisser vide = aucun" autocomplete="new-password"></label>
         <label class="fld"><span>Confirmer le mot de passe</span><input id="np-pw2" type="password" placeholder="Confirmer" autocomplete="new-password"></label>
         <button class="btn btn-primary" style="width:100%" data-act="create-profile">Créer le profil</button>
       </div>
-      ${db.profiles.length? `<button class="link" style="margin-top:14px" data-act="auth-login">← Revenir à la connexion</button>`
+      ${liveProfiles().length? `<button class="link" style="margin-top:14px" data-act="auth-login">← Revenir à la connexion</button>`
         : `<p class="small muted" style="margin-top:14px;line-height:1.5">Le mot de passe sépare les espaces de chaque membre de la famille sur cet appareil.</p>
            <button class="link" style="margin-top:6px" data-act="auth-restore-prompt">Importer une sauvegarde</button>`}
+      <div style="margin-top:10px"><button class="link" data-act="open-sync">${I.cloudoff} Synchroniser avec mes autres appareils</button></div>
     </div></div>`;
     return;
   }
@@ -388,21 +545,25 @@ function renderAuth(){
     <h1 style="margin:0 0 2px;font-size:22px;letter-spacing:-.02em">Tod</h1>
     <p class="muted" style="margin:0 0 22px">Choisis ton profil</p>
     <div class="card" style="padding:14px">
-      ${db.profiles.map(p=>`
+      ${liveProfiles().map(p=>`
         <button class="btn profile-btn ${authSel===p.id?'btn-primary':''}" data-act="pick-profile" data-id="${p.id}">
           <span class="avatar">${esc(p.name[0]||'?').toUpperCase()}</span>
           <span class="grow truncate" style="font-weight:600">${esc(p.name)}</span>
         </button>`).join("")}
-      ${authSel? `
+      ${authSel? (()=>{ const sp=db.profiles.find(x=>x.id===authSel); return `
         <div style="margin-top:8px;padding-top:12px;border-top:1px solid var(--line2)">
-          <input id="login-pw" type="password" placeholder="Mot de passe" autocomplete="current-password" style="margin-bottom:8px">
+          ${sp&&sp.hash? `<input id="login-pw" type="password" placeholder="Mot de passe" autocomplete="current-password" style="margin-bottom:8px">`
+            : `<p class="small muted" style="margin:0 0 8px">Ce profil n'a pas de mot de passe.</p>`}
           <button class="btn btn-primary" style="width:100%" data-act="do-login">Ouvrir mon espace</button>
           <p id="login-err" class="small" style="color:var(--red);margin:8px 0 0;min-height:14px"></p>
-        </div>`:""}
+        </div>`; })():""}
     </div>
     <div class="row" style="justify-content:center;gap:16px;margin-top:14px">
       <button class="link" data-act="auth-create">+ Nouveau profil</button>
       <button class="link" data-act="auth-restore-prompt">Restaurer une sauvegarde</button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="link" data-act="open-sync">${syncCfg?I.cloudok:I.cloudoff} Synchronisation cloud</button>
     </div>
   </div></div>`;
   const pw=$("#login-pw"); if(pw){ pw.focus(); pw.addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); }); }
@@ -411,7 +572,7 @@ function renderAuth(){
 /* ---------- App shell ---------- */
 function renderApp(){
   const me=db.profiles.find(p=>p.id===session);
-  const urgList = D().tasks.map(t=>({t,r:urgency(t)})).filter(x=>x.r);
+  const urgList = D().tasks.filter(t=>!t.d).map(t=>({t,r:urgency(t)})).filter(x=>x.r);
   $("#app").innerHTML = `
     <div class="wrap">
       <header class="app">
@@ -420,6 +581,7 @@ function renderApp(){
           <div><h1>Tod</h1><p>by Georges Viana</p></div>
         </div>
         <div class="userpill">
+          <span id="sync-pill">${syncPill()}</span>
           <span class="grow small" style="font-weight:600">${esc(me.name)}</span>
           <span class="avatar">${esc(me.name[0]||'?').toUpperCase()}</span>
           <button class="icon-btn" title="Menu" data-act="open-menu">${I.logout}</button>
@@ -668,7 +830,7 @@ function closeModal(){ $("#modal-root").innerHTML=""; }
 
 /* ---------- Share / Transfer modals ---------- */
 function openShareModal(g){
-  const others=db.profiles.filter(p=>p.id!==session);
+  const others=liveProfiles().filter(p=>p.id!==session);
   const sid=g.sharedId;
   $("#modal-root").innerHTML=`
   <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:440px">
@@ -686,7 +848,7 @@ function openShareModal(g){
 }
 function openTransferModal(t){
   if(!t) return;
-  const others=db.profiles.filter(p=>p.id!==session);
+  const others=liveProfiles().filter(p=>p.id!==session);
   $("#modal-root").innerHTML=`
   <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:420px">
     <div class="modal-head"><h3>Transférer la tâche</h3><button class="icon-btn" data-act="modal-close">${I.x}</button></div>
@@ -706,9 +868,38 @@ function openMenu(){
     <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="backup">${I.save} Sauvegarde complète (tous les profils)</button>
     <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="restore-menu">${I.cal} Restaurer une sauvegarde</button>
     <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="add-profile">${I.plus} Ajouter un membre de la famille</button>
+    <button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:8px" data-act="open-pw">${I.lock||""} Modifier mon mot de passe</button>
     <button class="btn danger" style="width:100%;justify-content:flex-start;margin-bottom:14px" data-act="logout">${I.logout} Changer de profil</button>
     <p class="small muted" style="line-height:1.5;margin:0">La sauvegarde complète crée un fichier à déposer dans iCloud Drive ou à envoyer par AirDrop, pour retrouver les mêmes profils sur un autre appareil.</p>
   </div></div>`;
+}
+
+function openPwModal(){
+  const me=db.profiles.find(p=>p.id===session); const hasPw=!!me.hash;
+  $("#modal-root").innerHTML=`
+  <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>Mon mot de passe</h3><button class="icon-btn" data-act="modal-close">${I.x}</button></div>
+    ${hasPw? `<label class="fld"><span>Mot de passe actuel</span><input id="pw-old" type="password" autocomplete="current-password"></label>`:""}
+    <label class="fld"><span>Nouveau mot de passe</span><input id="pw-new" type="password" placeholder="Laisser vide = aucun" autocomplete="new-password"></label>
+    <label class="fld"><span>Confirmer</span><input id="pw-new2" type="password" autocomplete="new-password"></label>
+    <p class="small muted" style="line-height:1.5;margin:0 0 12px">Laisse les deux champs vides pour supprimer ton mot de passe : ton profil s'ouvrira alors directement, sans rien demander.</p>
+    <button class="btn btn-primary" style="width:100%" data-act="pw-save">Enregistrer</button>
+    <p id="pw-err" class="small" style="color:var(--red);margin:8px 0 0;min-height:14px"></p>
+  </div></div>`;
+}
+function changePassword(){
+  const me=db.profiles.find(p=>p.id===session); if(!me) return;
+  const err=$("#pw-err"); const seterr=m=>{ if(err) err.textContent=m; };
+  if(me.hash){
+    const old=($("#pw-old")||{}).value||"";
+    if(hashPw(old,me.salt)!==me.hash){ seterr("Mot de passe actuel incorrect."); return; }
+  }
+  const n=($("#pw-new")||{}).value||"", n2=($("#pw-new2")||{}).value||"";
+  if(n!==n2){ seterr("Les deux mots de passe ne correspondent pas."); return; }
+  if(n===""){ delete me.hash; delete me.salt; }
+  else { if(n.length<3){ seterr("3 caractères minimum (ou laisse vide pour aucun)."); return; } me.salt=uid(); me.hash=hashPw(n,me.salt); }
+  touch(me); save(); closeModal();
+  alert(n==="" ? "Mot de passe supprimé." : "Mot de passe mis à jour.");
 }
 
 /* ====================== Actions ====================== */
@@ -719,29 +910,32 @@ function commitProgress(id,p){
 }
 function completeTask(id){
   const t=D().tasks.find(x=>x.id===id); if(!t) return;
-  t.progress=100; t.done=true; t.completedAt=new Date().toISOString();
+  t.progress=100; t.done=true; t.completedAt=new Date().toISOString(); touch(t);
   if(t.recurrence && t.recurrence!=="none"){
-    D().tasks.push({ ...t, id:uid(), progress:0, done:false, completedAt:undefined,
-      desiredDate:shiftDate(t.desiredDate,t.recurrence), deadline:shiftDate(t.deadline,t.recurrence) });
+    D().tasks.push(touch({ ...t, id:uid(), d:undefined, progress:0, done:false, completedAt:undefined,
+      desiredDate:shiftDate(t.desiredDate,t.recurrence), deadline:shiftDate(t.deadline,t.recurrence) }));
   }
   save(); render();
 }
-function reopenTask(id){ const t=D().tasks.find(x=>x.id===id); if(!t) return; t.done=false; t.completedAt=undefined; t.progress=0; save(); render(); }
+function reopenTask(id){ const t=D().tasks.find(x=>x.id===id); if(!t) return; t.done=false; t.completedAt=undefined; t.progress=0; touch(t); save(); render(); }
 
 function doLogin(){
   const p=db.profiles.find(x=>x.id===authSel); if(!p) return;
-  const pw=$("#login-pw").value;
-  if(hashPw(pw,p.salt)!==p.hash){ const e=$("#login-err"); if(e) e.textContent="Mot de passe incorrect."; return; }
+  if(p.hash){
+    const pw=($("#login-pw")||{}).value||"";
+    if(hashPw(pw,p.salt)!==p.hash){ const e=$("#login-err"); if(e) e.textContent="Mot de passe incorrect."; return; }
+  }
   setSession(p.id); ui={view:"dashboard",groupId:null,sort:"prio",filters:{1:true,2:true,3:true,done:true},addingGroup:false,addType:"tasks"};
   render();
 }
 function createProfile(fromMenu){
   const name=$("#np-name").value.trim(), pw=$("#np-pw").value, pw2=$("#np-pw2").value;
   if(!name){ alert("Indique un prénom."); return; }
-  if(pw.length<3){ alert("Choisis un mot de passe (3 caractères minimum)."); return; }
   if(pw!==pw2){ alert("Les deux mots de passe ne correspondent pas."); return; }
-  const salt=uid(); const id=uid();
-  db.profiles.push({id,name,salt,hash:hashPw(pw,salt)});
+  if(pw!=="" && pw.length<3){ alert("Le mot de passe doit faire au moins 3 caractères — ou laisse les champs vides pour ne pas en mettre."); return; }
+  const id=uid(); const prof={id,name};
+  if(pw!==""){ const salt=uid(); prof.salt=salt; prof.hash=hashPw(pw,salt); }
+  db.profiles.push(touch(prof));
   db.data[id]={groups:[],shopping:[],tasks:[]};
   save();
   if(fromMenu){ closeModal(); alert("Profil « "+name+" » créé. Il pourra se connecter depuis l'écran d'accueil."); render(); }
@@ -759,7 +953,7 @@ document.addEventListener("click", e=>{
   if(act==="auth-login"){ authMode="login"; render(); return; }
   if(act==="auth-restore-prompt"){ pickRestore(); return; }
   if(act==="create-profile"){ createProfile(false); return; }
-  if(act==="pick-profile"){ authSel=id; render(); return; }
+  if(act==="pick-profile"){ authSel=id; const p=db.profiles.find(x=>x.id===id); if(p && !p.hash){ doLogin(); return; } render(); return; }
   if(act==="do-login"){ doLogin(); return; }
 
   // menu
@@ -768,6 +962,26 @@ document.addEventListener("click", e=>{
   if(act==="backup"){ backupAll(); return; }
   if(act==="restore-menu"){ if(confirm("Restaurer remplacera TOUS les profils et données de cet appareil. Continuer ?")) pickRestore(); return; }
   if(act==="add-profile"){ closeModal(); authMode="create"; addProfileFlow=true; renderAddProfileModal(); return; }
+  if(act==="open-pw"){ openPwModal(); return; }
+  if(act==="pw-save"){ changePassword(); return; }
+
+  // sync
+  if(act==="open-sync"){ openSyncModal(); return; }
+  if(act==="sync-gencode"){ const i=$("#sy-space"); if(i) i.value=genCode(); return; }
+  if(act==="sync-save"){
+    const url=$("#sy-url").value.trim(), key=$("#sy-key").value.trim(), space=$("#sy-space").value.trim();
+    if(!url||!key||!space){ alert("Renseigne l'URL, la clé et le code famille."); return; }
+    syncCfg={url,key,space}; lsSet("tod_sync_cfg", JSON.stringify(syncCfg));
+    closeModal(); setSyncState("busy"); startSyncLoop(); return; }
+  if(act==="sync-paste"){ const v=$("#sy-paste").value.trim(); const c=cfgFromString(v);
+    if(!c||!c.url||!c.key||!c.space){ alert("Lien de configuration invalide."); return; }
+    syncCfg=c; lsSet("tod_sync_cfg", JSON.stringify(syncCfg)); closeModal(); setSyncState("busy"); startSyncLoop(); return; }
+  if(act==="sync-copy"){ const s=cfgToString(syncCfg);
+    const done=()=>alert("Lien de configuration copié. Colle-le dans Tod sur l'autre appareil (écran Synchronisation).");
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(s).then(done,()=>prompt("Copie ce lien :",s)); }
+    else prompt("Copie ce lien :",s); return; }
+  if(act==="sync-off"){ if(confirm("Désactiver la synchronisation sur cet appareil ? Les données locales sont conservées.")){
+    syncCfg=null; lsDel("tod_sync_cfg"); clearInterval(syncTimer); setSyncState("off"); closeModal(); render(); } return; }
 
   // nav
   if(act==="nav-dash"){ ui.view="dashboard"; ui.groupId=null; render(); return; }
@@ -778,22 +992,22 @@ document.addEventListener("click", e=>{
   if(act==="ag-cancel"){ ui.addingGroup=false; render(); return; }
   if(act==="ag-type"){ ui.addType=el.dataset.type; render(); return; }
   if(act==="ag-create"){ const n=$("#ag-name").value.trim(); if(!n) return;
-    const g={id:uid(),name:n,type:ui.addType}; D().groups.push(g); ui.addingGroup=false; ui.view="group"; ui.groupId=g.id; save(); render(); return; }
-  if(act==="rename-group"){ const g=group(id); const n=prompt("Nom du groupe :",g.name); if(n&&n.trim()){ g.name=n.trim(); save(); render(); } return; }
+    const g=touch({id:uid(),name:n,type:ui.addType}); D().groups.push(g); ui.addingGroup=false; ui.view="group"; ui.groupId=g.id; save(); render(); return; }
+  if(act==="rename-group"){ const g=group(id); const n=prompt("Nom du groupe :",g.name); if(n&&n.trim()){ g.name=n.trim(); touch(g); save(); render(); } return; }
   if(act==="del-group"){ const g=group(id);
     if(g.sharedId){ const sid=g.sharedId;
       if(confirm("Retirer « "+g.name+" » de tes listes ?\nElle reste disponible pour les autres membres avec qui elle est partagée.")){
-        D().groups=D().groups.filter(x=>x.id!==id); sharedOrphanCleanup(sid);
+        kill(g); sharedOrphanCleanup(sid);
         ui.view="dashboard"; ui.groupId=null; save(); render(); } return; }
     if(confirm("Supprimer « "+g.name+" » et tout son contenu ?")){
-      D().groups=D().groups.filter(x=>x.id!==id); D().shopping=D().shopping.filter(x=>x.groupId!==id); D().tasks=D().tasks.filter(x=>x.groupId!==id);
+      kill(g); D().shopping.filter(s=>s.groupId===id).forEach(kill); D().tasks.filter(t=>t.groupId===id).forEach(kill);
       ui.view="dashboard"; ui.groupId=null; save(); render(); } return; }
 
   // shopping
   if(act==="shop-add"){ const g=group(ui.groupId); const prod=$("#si-prod").value.trim(); if(!prod) return;
     shopAdd(g,{id:uid(),product:prod,qty:$("#si-qty").value.trim(),unit:$("#si-unit").value.trim(),desc:$("#si-desc").value.trim(),bought:false});
     save(); render(); setTimeout(()=>{const p=$("#si-prod"); if(p)p.focus();},0); return; }
-  if(act==="shop-bought"){ const it=shopFind(group(ui.groupId),id); if(it){ it.bought=true; save(); render(); } return; }
+  if(act==="shop-bought"){ const it=shopFind(group(ui.groupId),id); if(it){ it.bought=true; touch(it); save(); render(); } return; }
   if(act==="shop-del"){ shopDel(group(ui.groupId),id); save(); render(); return; }
   if(act==="export-shop-csv"){ const g=group(ui.groupId); const rows=shopVisible(g).map(i=>({Produit:i.product,Quantité:i.qty,Unité:i.unit,Détail:i.desc}));
     exportCSV(rows.length?rows:[{Produit:"",Quantité:"",Unité:"",Détail:""}], "Courses - "+g.name+".csv"); return; }
@@ -809,17 +1023,17 @@ document.addEventListener("click", e=>{
   // tasks
   if(act==="task-new"){ openTaskModal(null); return; }
   if(act==="task-edit"){ openTaskModal(D().tasks.find(x=>x.id===id)); return; }
-  if(act==="task-del"){ if(confirm("Supprimer cette tâche ?")){ D().tasks=D().tasks.filter(x=>x.id!==id); save(); render(); } return; }
+  if(act==="task-del"){ if(confirm("Supprimer cette tâche ?")){ const t=D().tasks.find(x=>x.id===id); if(t) kill(t); save(); render(); } return; }
   if(act==="task-complete"){ completeTask(id); return; }
   if(act==="task-reopen"){ reopenTask(id); return; }
   if(act==="task-transfer"){ openTransferModal(D().tasks.find(x=>x.id===id)); return; }
   if(act==="do-transfer"){ const tid=el.dataset.tid, pid=el.dataset.pid;
     const t=D().tasks.find(x=>x.id===tid); if(!t) return;
     const me=db.profiles.find(p=>p.id===session); const tgt=db.data[pid];
-    let rg=tgt.groups.find(x=>x.type==="tasks" && x.received);
-    if(!rg){ rg={id:uid(),name:"Tâches reçues",type:"tasks",received:true}; tgt.groups.push(rg); }
-    tgt.tasks.push({ ...t, id:uid(), groupId:rg.id, receivedFrom:me.name });
-    D().tasks=D().tasks.filter(x=>x.id!==tid);
+    let rg=tgt.groups.find(x=>x.type==="tasks" && x.received && !x.d);
+    if(!rg){ rg=touch({id:uid(),name:"Tâches reçues",type:"tasks",received:true}); tgt.groups.push(rg); }
+    tgt.tasks.push(touch({ ...t, id:uid(), d:undefined, groupId:rg.id, receivedFrom:me.name }));
+    kill(t);
     save(); closeModal(); render(); return; }
   if(act==="task-save"){ saveTask(); return; }
   if(act==="modal-close"){ closeModal(); return; }
@@ -845,8 +1059,8 @@ function saveTask(){
     desiredDate:$("#tm-dd").value, deadline:$("#tm-dl").value, priority:Number($("#tm-prio").value),
   };
   const id=$("#tm-id").value;
-  if(id){ const t=D().tasks.find(x=>x.id===id); Object.assign(t,payload); }
-  else { D().tasks.push({id:uid(),groupId:ui.groupId,progress:0,done:false,...payload}); }
+  if(id){ const t=D().tasks.find(x=>x.id===id); Object.assign(t,payload); touch(t); }
+  else { D().tasks.push(touch({id:uid(),groupId:ui.groupId,progress:0,done:false,...payload})); }
   save(); closeModal(); render();
 }
 
@@ -857,7 +1071,7 @@ function renderAddProfileModal(){
   <div class="overlay" data-act="modal-close-bg"><div class="modal" style="max-width:420px">
     <div class="modal-head"><h3>Ajouter un membre</h3><button class="icon-btn" data-act="modal-close-add">${I.x}</button></div>
     <label class="fld"><span>Prénom</span><input id="np-name" placeholder="ex : Tristan" autocomplete="off"></label>
-    <label class="fld"><span>Mot de passe</span><input id="np-pw" type="password" autocomplete="new-password"></label>
+    <label class="fld"><span>Mot de passe (facultatif)</span><input id="np-pw" type="password" placeholder="Laisser vide = aucun" autocomplete="new-password"></label>
     <label class="fld"><span>Confirmer</span><input id="np-pw2" type="password" autocomplete="new-password"></label>
     <button class="btn btn-primary" style="width:100%" data-act="create-profile-menu">Créer le profil</button>
   </div></div>`;
@@ -887,6 +1101,8 @@ function printTasks(g){
 
 /* ====================== Go ====================== */
 render();
+startSyncLoop();
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && syncCfg) syncOnce(false); });
 </script>
 </body>
 </html>
